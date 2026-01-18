@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rama Technical Institute (R.T.I) - Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --bg-primary: #f1f5f9;
+            --text-primary: #0f172a;
+            --card-bg: rgba(255, 255, 255, 0.98);
+            --accent: #4f46e5;
+        }
+
+        .dark {
+            --bg-primary: #020617;
+            --text-primary: #f8fafc;
+            --card-bg: #1e293b;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .dark .glass-card {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #pdf-template {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            width: 794px; 
+            height: 1123px;
+            background: white;
+            color: black;
+            box-sizing: border-box;
+        }
+
+        .nav-btn {
+            padding: 8px 14px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        #admin-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+        
+        /* Success Overlay */
+        #success-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="success-overlay">
+        <div class="glass-card p-10 rounded-3xl animate__animated animate__bounceIn">
+            <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <h2 class="text-2xl font-bold">Registration Successful!</h2>
+            <p class="opacity-70 mt-2">Data successfully saved in local database.</p>
+            <button onclick="closeSuccess()" class="mt-6 px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold">Theek Hai</button>
+        </div>
+    </div>
+
+    <nav class="sticky top-0 z-[100] glass-card px-4 py-3 shadow-sm flex justify-between items-center">
+        <button onclick="changeTheme()" class="nav-btn bg-amber-100 dark:bg-amber-900/30 text-amber-600">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            <span class="hidden sm:inline text-xs">Theme</span>
+        </button>
+
+        <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+            <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/30">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <h1 class="font-bold text-lg tracking-tight">R.T.I <span class="text-indigo-600">Portal</span></h1>
+        </div>
+
+        <button onclick="showAdminModal()" class="nav-btn bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Admin</span>
+        </button>
+    </nav>
+
+    <div id="admin-modal" class="p-4">
+        <div class="glass-card p-8 rounded-[2rem] max-w-sm w-full animate__animated animate__zoomIn shadow-2xl">
+            <h3 class="text-2xl font-bold mb-2 text-center">Admin Login</h3>
+            <input type="password" id="admin-pass-input" placeholder="Password" class="w-full p-4 rounded-2xl bg-gray-100 dark:bg-slate-800 mb-4 text-center outline-none border-2 border-transparent focus:border-indigo-500">
+            <div class="flex gap-3">
+                <button onclick="hideAdminModal()" class="flex-1 py-3 rounded-xl bg-gray-100 dark:bg-gray-800">Close</button>
+                <button onclick="checkAdminPassword()" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-4xl mx-auto p-6">
+        <section id="search-view" class="animate__animated animate__fadeIn">
+            <div class="text-center mb-10 pt-10">
+                <h2 class="text-4xl font-extrabold mb-2">Rama Technical Institute</h2>
+                <p class="opacity-50">Helpline: +91 7080532522</p>
+            </div>
+
+            <div class="glass-card p-2 rounded-3xl shadow-xl flex items-center max-w-lg mx-auto mb-16 border-2 border-white dark:border-slate-800">
+                <input id="search-input" type="text" placeholder="Roll No (e.g. RTI-101)" class="flex-1 bg-transparent p-4 outline-none font-bold">
+                <button onclick="handleSearch()" class="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-bold">Search</button>
+            </div>
+
+            <div id="display-result"></div>
+        </section>
+
+        <section id="admin-view" class="hidden animate__animated animate__fadeIn">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold">Registration Panel</h2>
+                <button onclick="goHome()" class="px-6 py-2 bg-red-500 text-white rounded-xl">Exit</button>
+            </div>
+
+            <div class="glass-card p-8 rounded-[2.5rem] shadow-xl">
+                <form id="student-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <input type="text" id="stu-name" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="Student Name">
+                    <input type="text" id="stu-father" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="Father's Name">
+                    <input type="text" id="stu-roll" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="Roll Number">
+                    
+                    <select id="stu-course" class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500">
+                        <option value="ADCA">ADCA (1 Year)</option>
+                        <option value="DCA">DCA (6 Months)</option>
+                        <option value="CCC">CCC (3 Months)</option>
+                        <option value="O-Level">O-Level</option>
+                        <option value="Tally ERP 9 / Prime">Tally ERP 9 / Prime</option>
+                        <option value="DTP">DTP (Desktop Publishing)</option>
+                        <option value="Web Development">Web Development</option>
+                        <option value="Hardware & Networking">Hardware & Networking</option>
+                    </select>
+
+                    <input type="tel" id="stu-mobile" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="Mobile Number">
+                    <input type="text" id="stu-dob" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="DOB (DD/MM/YYYY)">
+                    
+                    <select id="stu-gender" class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                    <input type="email" id="stu-email" class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 outline-none focus:ring-2 ring-indigo-500" placeholder="Student Email (Optional)">
+                    
+                    <textarea id="stu-address" required class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800 col-span-full h-24 outline-none focus:ring-2 ring-indigo-500" placeholder="Full Address"></textarea>
+                    
+                    <div class="col-span-full">
+                        <label class="text-xs font-bold mb-2 block opacity-50">UPLOAD PHOTO (Compulsory)</label>
+                        <input type="file" id="stu-photo" accept="image/*" required class="w-full p-4 border-2 border-dashed border-indigo-200 rounded-2xl bg-indigo-50/10 cursor-pointer">
+                    </div>
+
+                    <button type="submit" id="save-btn" class="col-span-full bg-indigo-600 text-white py-5 rounded-2xl font-bold text-xl hover:bg-indigo-700 shadow-xl shadow-indigo-500/30 flex items-center justify-center gap-3">
+                        <span id="btn-text">Save Student Record</span>
+                        <div id="loader" class="hidden w-6 h-6 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <div id="pdf-template">
+        <div style="padding: 50px; height: 100%; border: 15px solid #4f46e5; display: flex; flex-direction: column; background: #fff;">
+            <div style="text-align: center; border-bottom: 3px solid #4f46e5; padding-bottom: 20px;">
+                <h1 style="font-size: 40px; color: #4f46e5; margin: 0; font-weight: 800; letter-spacing: 1px;">RAMA TECHNICAL INSTITUTE</h1>
+                <p style="font-size: 16px; margin: 5px 0; font-weight: 600;">An ISO 9001:2015 Certified Institution</p>
+                <p style="font-size: 14px; margin: 0;">Main Road, Ghughali, Maharajganj, U.P. | <strong>Mob: 7080532522</strong></p>
+            </div>
+
+            <div style="background: #4f46e5; color: white; text-align: center; padding: 10px; margin-top: 20px; font-weight: bold; font-size: 18px; border-radius: 5px;">
+                OFFICIAL STUDENT IDENTITY DOCUMENT
+            </div>
+
+            <div style="display: flex; gap: 30px; margin-top: 40px; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+                <div style="flex: 1;">
+                    <table style="width: 100%; font-size: 18px; border-collapse: collapse;">
+                        <tr style="height: 45px;"><td style="font-weight: bold; width: 160px;">Name:</td><td id="pdf-name"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">Father's Name:</td><td id="pdf-father"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">Roll No:</td><td id="pdf-roll" style="color: #4f46e5; font-weight: 800;"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">Course:</td><td id="pdf-course"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">DOB:</td><td id="pdf-dob"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">Gender:</td><td id="pdf-gender"></td></tr>
+                        <tr style="height: 45px;"><td style="font-weight: bold;">Mobile:</td><td id="pdf-mobile"></td></tr>
+                        <tr><td style="font-weight: bold; vertical-align: top; padding-top: 10px;">Address:</td><td id="pdf-address" style="font-size: 15px; padding-top: 10px; line-height: 1.4;"></td></tr>
+                    </table>
+                </div>
+                <div style="text-align: center; width: 220px;">
+                    <div style="border: 2px solid #4f46e5; padding: 5px; background: #fff;">
+                        <img id="pdf-photo" style="width: 100%; height: auto; display: block; background: #f0f0f0;">
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: auto; border-top: 2px solid #eee; padding-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="max-width: 400px;">
+                    <p style="font-size: 14px; font-weight: bold; color: #4f46e5; margin-bottom: 5px;">Instructions:</p>
+                    <ul style="font-size: 12px; margin: 0; padding-left: 15px; line-height: 1.6;">
+                        <li>Digital copy is valid for online verification at RTI portal.</li>
+                        <li>Verify credentials online using Roll No.</li>
+                    </ul>
+                </div>
+                <div style="text-align: center;">
+                    <div style="height: 60px; width: 140px; border: 1px dashed #4f46e5; margin: 0 auto 5px;"></div>
+                    <p style="font-weight: bold; margin: 0; font-size: 16px;">Authorized Signatory</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database logic
+        function getDB() {
+            try {
+                return JSON.parse(localStorage.getItem('rti_portal_db')) || [];
+            } catch { return []; }
+        }
+
+        function saveDB(db) {
+            try {
+                localStorage.setItem('rti_portal_db', JSON.stringify(db));
+                return true;
+            } catch (e) {
+                console.error("Storage error:", e);
+                return false;
+            }
+        }
+
+        // Image Compression Utility
+        function compressImage(file, callback) {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    // Limit max dimension to 600px
+                    const max = 600;
+                    if (width > height) {
+                        if (width > max) { height *= max / width; width = max; }
+                    } else {
+                        if (height > max) { width *= max / height; height = max; }
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    // High quality JPEG compression (reduces string size significantly)
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    callback(dataUrl);
+                };
+            };
+        }
+
+        // UI Handlers
+        function showAdminModal() { document.getElementById('admin-modal').style.display = 'flex'; }
+        function hideAdminModal() { document.getElementById('admin-modal').style.display = 'none'; }
+        function closeSuccess() { document.getElementById('success-overlay').style.display = 'none'; goHome(); }
+
+        function checkAdminPassword() {
+            if (document.getElementById('admin-pass-input').value === "admin123") {
+                hideAdminModal();
+                document.getElementById('search-view').classList.add('hidden');
+                document.getElementById('admin-view').classList.remove('hidden');
+            } else { alert("Maaf karein, password galat hai!"); }
+        }
+
+        function goHome() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('search-view').classList.remove('hidden');
+            document.getElementById('display-result').innerHTML = '';
+            document.getElementById('student-form').reset();
+        }
+
+        function changeTheme() {
+            document.body.classList.toggle('dark');
+            localStorage.setItem('rti_theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // Registration Fix
+        document.getElementById('student-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('save-btn');
+            const btnText = document.getElementById('btn-text');
+            const loader = document.getElementById('loader');
+            const photoFile = document.getElementById('stu-photo').files[0];
+
+            if(!photoFile) { alert("Please select a photo!"); return; }
+
+            // Show Loading
+            btn.disabled = true;
+            btnText.innerText = "Saving Data...";
+            loader.classList.remove('hidden');
+
+            compressImage(photoFile, (base64Photo) => {
+                const newStudent = {
+                    name: document.getElementById('stu-name').value,
+                    father: document.getElementById('stu-father').value,
+                    roll: document.getElementById('stu-roll').value.trim().toUpperCase(),
+                    course: document.getElementById('stu-course').value,
+                    mobile: document.getElementById('stu-mobile').value,
+                    dob: document.getElementById('stu-dob').value,
+                    gender: document.getElementById('stu-gender').value,
+                    email: document.getElementById('stu-email').value || 'N/A',
+                    address: document.getElementById('stu-address').value,
+                    photo: base64Photo
+                };
+
+                const db = getDB();
+                
+                // Duplicate Roll Check
+                const index = db.findIndex(s => s.roll === newStudent.roll);
+                if(index > -1) {
+                    if(confirm("Ye Roll No pehle se hai. Update karein?")) {
+                        db[index] = newStudent;
+                    } else {
+                        resetBtn();
+                        return;
+                    }
+                } else {
+                    db.push(newStudent);
+                }
+
+                if(saveDB(db)) {
+                    document.getElementById('success-overlay').style.display = 'flex';
+                } else {
+                    alert("Storage Error: Local storage full hai ya browser allow nahi kar raha.");
+                }
+                resetBtn();
+            });
+
+            function resetBtn() {
+                btn.disabled = false;
+                btnText.innerText = "Save Student Record";
+                loader.classList.add('hidden');
+            }
+        });
+
+        // Search Handlers
+        function handleSearch() {
+            const val = document.getElementById('search-input').value.trim().toUpperCase();
+            if (!val) return;
+
+            const db = getDB();
+            const s = db.find(i => i.roll === val);
+            const res = document.getElementById('display-result');
+
+            if (s) {
+                res.innerHTML = `
+                    <div class="glass-card rounded-[3rem] overflow-hidden shadow-2xl animate__animated animate__zoomIn border border-white dark:border-slate-800">
+                        <div class="bg-indigo-600 p-3 text-white text-center font-bold text-[10px] tracking-widest">VERIFIED RTI STUDENT PROFILE</div>
+                        <div class="p-8 flex flex-col md:flex-row gap-8 items-center">
+                            <img src="${s.photo}" class="w-40 h-48 object-cover rounded-2xl border-4 border-indigo-500 shadow-xl bg-gray-100">
+                            <div class="flex-1 w-full space-y-4">
+                                <div>
+                                    <h3 class="text-3xl font-black">${s.name}</h3>
+                                    <p class="text-indigo-600 font-bold">${s.roll}</p>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 text-sm">
+                                    <div class="bg-gray-50 dark:bg-slate-800/50 p-3 rounded-xl"><p class="text-[9px] opacity-40 uppercase">Father</p><b>${s.father}</b></div>
+                                    <div class="bg-gray-50 dark:bg-slate-800/50 p-3 rounded-xl"><p class="text-[9px] opacity-40 uppercase">Course</p><b>${s.course}</b></div>
+                                    <div class="bg-gray-50 dark:bg-slate-800/50 p-3 rounded-xl"><p class="text-[9px] opacity-40 uppercase">Mobile</p><b>${s.mobile}</b></div>
+                                    <div class="bg-gray-50 dark:bg-slate-800/50 p-3 rounded-xl"><p class="text-[9px] opacity-40 uppercase">DOB</p><b>${s.dob}</b></div>
+                                </div>
+                                <button onclick='downloadPDF(${JSON.stringify(s)})' class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-indigo-700 transition-all">
+                                    Download Identity PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                res.innerHTML = `<p class="text-center text-red-500 font-bold p-10 bg-red-100/50 rounded-2xl">Record Not Found! Sahi Roll No. darj karein.</p>`;
+            }
+        }
+
+        async function downloadPDF(s) {
+            document.getElementById('pdf-name').innerText = s.name;
+            document.getElementById('pdf-father').innerText = s.father;
+            document.getElementById('pdf-roll').innerText = s.roll;
+            document.getElementById('pdf-course').innerText = s.course;
+            document.getElementById('pdf-dob').innerText = s.dob;
+            document.getElementById('pdf-gender').innerText = s.gender;
+            document.getElementById('pdf-mobile').innerText = s.mobile;
+            document.getElementById('pdf-address').innerText = s.address;
+            document.getElementById('pdf-photo').src = s.photo;
+
+            await new Promise(r => {
+                const img = document.getElementById('pdf-photo');
+                if(img.complete) r(); else img.onload = r;
+            });
+
+            const element = document.getElementById('pdf-template');
+            const canvas = await html2canvas(element, { scale: 2 });
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+            pdf.save(`RTI_Profile_${s.roll}.pdf`);
+        }
+
+        if(localStorage.getItem('rti_theme') === 'dark') document.body.classList.add('dark');
+    </script>
+</body>
+</html>
+
